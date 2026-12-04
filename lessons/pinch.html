@@ -1,14 +1,287 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EP02｜捏合與隔空抓取</title><link rel="stylesheet" href="../style.css"><style>html{scroll-behavior:smooth}section{scroll-margin-top:70px}nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#eaf0f6}nav a{padding:4px 8px} .hero{color:#c6e0f1} .status{padding:12px;border-left:5px solid #087f8c;background:#eef4f8;font-weight:bold} .block{background:#ff8c1a;color:white;padding:9px 14px;border-radius:6px;margin:4px 0;width:fit-content;max-width:100%}.block.motion{background:#397ddd}.block.control{background:#a96600}.block.event{background:#8d6500}.op{background:#227b35;border-radius:18px;padding:3px 8px;display:inline-block}.indent{margin-left:24px}.flow span.active{background:#087f8c;color:white} .controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0} canvas{width:100%;height:auto;background:#142c45;border-radius:12px;touch-action:none} table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:8px;border-bottom:1px solid #d7e0ea;text-align:left} .num{font-variant-numeric:tabular-nums} .note{color:#526579;font-size:15px}button:disabled{opacity:.5;cursor:not-allowed}header small{color:#b9d9ed} @media(max-width:500px){.panel{padding:14px}.indent{margin-left:10px}} @media print{nav{display:none}}</style></head><body><header><small>SCRATCH AI CLASSROOM / EP02 / V3.0</small><h1>捏合與隔空抓取</h1><p class="hero">從兩點距離到比例、雙門檻與狀態管理｜六年級資優校隊</p><a href="../index.html">課程首頁</a>　<a href="handpose.html">上一課 EP01</a></header><main><nav aria-label="章節"> <a href="#points">01 關鍵點</a><a href="#ratio">02 比例</a><a href="#threshold">03 雙門檻</a><a href="#noise">04 防抖</a><a href="#game">05 抓取實驗</a><a href="#code">06 積木與流程</a><a href="#tasks">07 任務</a></nav><p>學習目標：能說明為什麼用比例而非固定距離、為什麼抓取與放開需要不同門檻，以及捏合手勢與物品抓取是兩個不同的狀態。</p><div class="controls"><a class="btn" href="../projects/handpose_camera_demo_v3.sb3" download>下載原始 V3 SB3</a><a class="btn secondary" href="https://stretch3.champierre.com/" target="_blank" rel="noopener">開啟 Stretch3</a><button class="secondary" onclick="window.print()">列印筆記</button></div><p class="note">本頁是離線可操作的數學與程式模擬，不使用攝影機。原始 V3 已核對積木結構；實際攝影機效果需另行驗收。</p>
-<section id="points" class="panel"><h2>01｜四個關鍵點就夠了</h2><div class="grid"><div><svg id="hand" viewBox="0 0 340 300" role="img" aria-label="21個手部關鍵點與測距線"></svg><div class="controls"><button data-points="all">全部21點</button><button data-points="palm">手掌大小</button><button data-points="pinch">捏合距離</button><button data-points="used">V3 四點</button></div></div><div><p id="pointText" class="status" aria-live="polite"></p><p>第1點：手腕；第10點：中指根部。兩點距離代表手掌尺度。第5點：拇指尖；第9點：食指尖。兩點距離代表捏合程度。</p><p>V3 使用兩組定位角色與 Scratch「與角色的間距」積木，沒有座標清單，也不需要自行計算平方根。AI 仍辨識全部21點。</p></div></div></section>
-<section id="ratio" class="panel"><h2>02｜距離會變，比例不一定變</h2><p>同一個手勢靠近鏡頭時，手掌及兩指間距通常一起變大。固定距離門檻容易因遠近而誤判。</p><div class="grid"><div><svg id="ratioSvg" viewBox="0 0 340 260" role="img" aria-label="等比例放大及縮小示意"></svg></div><div><label>畫面縮放倍數 <output id="scaleO"></output><input id="scale" type="range" min="0.4" max="1.5" step="0.1" value="1"></label><label>兩指張開程度 <output id="gapO"></output><input id="gap" type="range" min="0" max="100" value="25"></label><div class="readouts"><div>手掌大小<output id="palmO"></output></div><div>捏合距離<output id="distO"></output></div><div>捏合比例<output id="ratioO"></output></div></div><p id="formula" class="status"></p><p id="fixed"></p><button id="ratioReset" class="secondary">重設比例實驗</button></div></div><p>先固定兩指張開程度，再調整遠近。例：25 ÷ 100 = 0.25 = 25%；50 ÷ 200 仍然是 25%。此為理想等比例縮放，實際手掌旋轉、遮擋、透視仍會影響結果。</p><p>原始 V3 先檢查手掌距離大於 1 才做除法；不符合時將比例和捏合狀態設為 0，避免無效除法。此時比例 0 是重設值，不能解讀為真正捏合。</p></section>
-<section id="threshold" class="panel"><h2>03｜雙門檻：同一個比例，可能有兩種狀態</h2><p>未捏合時，比例嚴格小於 30% 才抓取；已捏合時，嚴格大於 45% 才放開。30% 至 45%（含端點）維持原狀。</p><svg viewBox="0 0 340 100" aria-label="雙門檻區間"><rect x="20" y="30" width="90" height="30" fill="#15805f"/><rect x="110" y="30" width="45" height="30" fill="#c28a31"/><rect x="155" y="30" width="165" height="30" fill="#506d88"/><g fill="white" font-size="11" text-anchor="middle"><text x="65" y="49">抓取</text><text x="132" y="49">維持</text><text x="237" y="49">放開</text><text x="20" y="79">0%</text><text x="110" y="79">30%</text><text x="155" y="79">45%</text><text x="320" y="79">100%</text></g><path id="marker" stroke="#fff" stroke-width="3" d="M200 13V65"/></svg><label>捏合比例 <output id="thO"></output><input id="th" type="range" min="0" max="100" value="60"></label><div class="controls"><button data-th="20">20%</button><button data-th="30">30%</button><button data-th="35">35%</button><button data-th="45">45%</button><button data-th="50">50%</button><button id="thReset" class="secondary">重設（放開）</button></div><p class="status" id="thStatus" aria-live="polite"></p><p>試試 20 → 35 → 50 → 35。兩次 35% 的結果不同，因為程式記得之前的狀態。這種設計稱為遲滯（Hysteresis）。</p></section>
-<section id="noise" class="panel"><h2>04｜單門檻與雙門檻防抖比較</h2><p>假設手勢在門檻附近抖動。單門檻以低於30%抓取、其餘放開；雙門檻沿用V3規則。兩者從放開開始。</p><svg id="noiseSvg" viewBox="0 0 340 215" role="img" aria-label="比例與兩種狀態的時間序列"></svg><div class="controls"><button id="noiseNext">下一幀</button><button id="noiseAll">全部執行</button><button id="noiseReset" class="secondary">重設</button></div><div class="readouts"><div>目前比例<output id="noiseRatio"></output></div><div>單門檻切換次數<output id="singleCount"></output></div><div>雙門檻切換次數<output id="doubleCount"></output></div></div><p id="noiseStatus" aria-live="polite"></p></section>
-<section id="game" class="panel"><h2>05｜隔空抓取實驗室</h2><p>移動藍色游標至方塊附近（間距小於30），將比例降到30%以下抓取，再移動到右側目標區，將比例升到45%以上放開。若在遠處先捏合，靠近方塊也不會自動抓取，必須放開後再次捏合。</p><canvas id="gameCanvas" width="480" height="360" aria-label="抓取實驗舞台：也可用下方座標滑桿控制"></canvas><div class="grid"><div><label>游標 X <output id="gxO"></output><input id="gx" type="range" min="-220" max="220" value="-120"></label><label>游標 Y <output id="gyO"></output><input id="gy" type="range" min="-160" max="160" value="0"></label></div><div><label>捏合比例 <output id="grO"></output><input id="gr" type="range" min="0" max="100" value="60"></label><label><input id="valid" type="checkbox" checked> A+ 資料有效</label><label><input id="palmValid" type="checkbox" checked> 手掌大小有效（大於1）</label></div></div><div class="controls"><button id="grabBtn">捏合 20%</button><button id="releaseBtn">放開 60%</button><button id="gameReset" class="secondary">重設</button></div><div class="readouts"><div>捏合狀態<output id="gs"></output></div><div>物品已抓取<output id="gh"></output></div><div>游標間距<output id="gd"></output></div></div><p id="gm" class="status" aria-live="polite"></p><p class="note">目標區及完成提示是本頁新增的教學任務，原始 SB3 只有抓取、移動、放下方塊，沒有目標區、計分或旋轉物品功能。游標在此直接定位以便觀察狀態，原始 SB3 則使用平滑游標。</p></section>
-<section id="code" class="panel"><h2>06｜Scratch 積木與執行流程</h2><p>以下依原始 V3 SB3 的變數名稱及條件重繪（不是可拖曳的真正 Scratch 積木）。</p><div class="grid"><div><h3>測距A：判斷捏合</h3><div class="block event">廣播 測量捏合 並等待</div><div class="block control">如果 <span class="op">距離 &gt; 1</span> 那麼</div><div class="indent"><div class="block">捏合比例 設為 <span class="op">捏合距離 ÷ 距離</span></div><div class="block control">如果 <span class="op">捏合狀態 = 0</span> 那麼</div><div class="indent"><div class="block control">如果 <span class="op">捏合比例 &lt; 抓取門檻</span></div><div class="block">捏合狀態 設為 1</div></div><div class="block control">否則</div><div class="indent"><div class="block control">如果 <span class="op">捏合比例 &gt; 放開門檻</span></div><div class="block">捏合狀態 設為 0</div></div></div><div class="block control">否則</div><div class="indent"><div class="block">捏合比例 設為 0</div><div class="block">捏合狀態 設為 0</div></div><div class="block event">廣播 更新物品 並等待</div></div><div><h3>可抓取方塊：管理物品</h3><div class="block event">當收到 更新物品</div><div class="block control">如果 <span class="op">捏合狀態 = 1</span></div><div class="indent"><div class="block control">如果 <span class="op">上次捏合 = 0</span></div><div class="indent"><div class="block control">如果 <span class="op">與平滑游標的間距 &lt; 30</span></div><div class="block">物品已抓取 設為 1</div></div><div class="block control">如果 <span class="op">物品已抓取 = 1</span></div><div class="block motion">定位到 平滑游標</div></div><div class="block control">否則</div><div class="indent"><div class="block">物品已抓取 設為 0</div></div><div class="block">上次捏合 設為 捏合狀態</div><p>「上次捏合」是方塊自己的變數。它用來辨認剛剛捏合的那一刻，而不是一直捏著的狀態。</p></div></div><h3>逐步流程：觀察分支</h3><label><input id="fv" type="checkbox" checked> 資料有效且手掌距離大於1</label><label><input id="fp" type="checkbox"> 原本已捏合</label><label>目前比例 <output id="frO">20%</output><input id="fr" type="range" min="0" max="100" value="20"></label><div id="flow" class="flow" aria-live="polite"></div><p id="flowText" class="status"></p><div class="controls"><button id="flowNext">下一步</button><button id="flowReset" class="secondary">重新執行</button></div><p>若 A+ 失效，原始 V3 將捏合狀態與物品已抓取設為 0，再更新物品。可進一步研究恢復追蹤後是否應要求先張開手指，但這不是原始 V3 的功能。</p></section>
-<section id="tasks" class="panel"><h2>07｜學生挑戰與教師參考答案</h2><div id="taskList"></div><button id="clearTasks" class="secondary">清除本機進度</button><p id="taskProgress" aria-live="polite"></p><details><summary>為什麼比例比固定距離更合適？</summary>理想縮放時分子、分母同倍變化，商不變。但手部旋轉與遮擋仍可能造成誤差。</details><details><summary>35% 是抓取還是放開？</summary>要看之前狀態；35%在雙門檻之間，維持原狀。</details><details><summary>剛好30%和45%呢？</summary>原始積木採嚴格小於與大於，兩個端點都不改變狀態。</details><details><summary>為何捏著手移到方塊附近不能抓取？</summary>原始V3要求上次捏合為0，只在剛捏合時嘗試抓取，避免誤抓。</details><details><summary>AI 資料失效時為何應停止抓取？</summary>過期座標可能不是玩家目前的位置，應先放下物品，避免錯誤操作。A+只是一種推測，不能證明手一定存在。</details><h3>教師建議（兩節課，約80分鐘）</h3><p>第一節：關鍵點5分鐘、比例15分鐘、雙門檻與防抖15分鐘、討論5分鐘。第二節：抓取實驗15分鐘、Scratch積木對照15分鐘、實機與學生研究10分鐘。學生可調整門檻，但應維持抓取門檻小於放開門檻。</p></section></main><footer><a href="data-validation.html">複習 A+ 資料有效性</a>　<a href="../index.html">回課程首頁</a></footer><script>
-'use strict';const $=id=>document.getElementById(id),num=id=>+$ (id).value,fmt=n=>n.toFixed(1);const nextState=(prev,r)=>prev?(r>45?0:1):(r<30?1:0);const pts=[[160,270],[120,230],[90,195],[60,160],[35,125],[112,140],[104,95],[100,55],[96,20],[160,125],[160,75],[160,40],[160,10],[200,140],[210,95],[215,58],[220,30],[240,160],[255,130],[270,100],[280,72]],chains=[[1,2,3,4,5],[1,6,7,8,9],[6,10,11,12,13],[10,14,15,16,17],[14,18,19,20,21],[18,1]];function points(mode){let active=mode==='all'?pts.map((_,i)=>i+1):mode==='palm'?[1,10]:mode==='pinch'?[5,9]:[1,5,9,10];$('hand').innerHTML=chains.map(c=>`<polyline points="${c.map(i=>pts[i-1].join(',')).join(' ')}" fill="none" stroke="#7890a6" stroke-width="3"/>`).join('')+[[1,10],[5,9]].filter(c=>mode!=='all'&&c.every(i=>active.includes(i))).map(c=>`<line x1="${pts[c[0]-1][0]}" y1="${pts[c[0]-1][1]}" x2="${pts[c[1]-1][0]}" y2="${pts[c[1]-1][1]}" stroke="#fbd46b" stroke-width="3" stroke-dasharray="5 4"/>`).join('')+pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${active.includes(i+1)?10:6}" fill="${active.includes(i+1)?'#087f8c':'#526b85'}"/><text x="${x}" y="${y+3}" text-anchor="middle" font-size="10" fill="white">${i+1}</text>`).join('');$('pointText').textContent={all:'AI 提供21個點',palm:'1、10：測量手掌尺度',pinch:'5、9：測量兩指間距',used:'V3 使用1、5、9、10共四點'}[mode];document.querySelectorAll('[data-points]').forEach(b=>b.className=b.dataset.points===mode?'':'secondary')};document.querySelectorAll('[data-points]').forEach(b=>b.onclick=()=>points(b.dataset.points));points('used');function ratio(){let s=num('scale'),g=num('gap'),p=100*s,d=g*s;$('scaleO').value=fmt(s)+'倍';$('gapO').value=g+'%';$('palmO').value=fmt(p);$('distO').value=fmt(d);$('ratioO').value=g+'%';$('formula').textContent=`${fmt(d)} ÷ ${fmt(p)} = ${(g/100).toFixed(2)} = ${g}%`;$('fixed').textContent='假設固定距離小於30即抓取：'+(d<30?'抓取':'放開')+'；比例不因縮放改變。';$('ratioSvg').innerHTML=`<g transform="translate(170 210) scale(${s})"><path d="M0 0 L-35 -50 L${-g} -125 M0 0 L0 -100 L0 -125 M0 -100 L35 -80 L35 -120" stroke="#a9c4db" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M0 0V-100" stroke="#60a5fa" stroke-width="3" stroke-dasharray="5 4"/><path d="M${-g} -125H0" stroke="#fbd46b" stroke-width="3" stroke-dasharray="5 4"/>${[[0,0,1],[0,-100,10],[-g,-125,5],[0,-125,9]].map(([x,y,n])=>`<circle cx="${x}" cy="${y}" r="6" fill="#087f8c"/><text x="${x+8}" y="${y+4}" fill="white" font-size="10">${n}</text>`).join('')}</g>`;}['scale','gap'].forEach(id=>$(id).oninput=ratio);$('ratioReset').onclick=()=>{$('scale').value=1;$('gap').value=25;ratio();$('fixed').textContent='已重設為縮放 1.0 倍、張開 25%（比例 25%）。'};ratio();let thState=0;function threshold(){let r=num('th'),old=thState;thState=nextState(old,r);$('thO').value=r+'%';$('marker').setAttribute('d',`M${20+3*r} 13V65`);$('thStatus').textContent=`之前：${old?'捏合':'放開'} → 現在：${thState?'捏合':'放開'}（${old===thState?'維持原狀':'狀態切換'}）`}$('th').oninput=threshold;document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{$('th').value=b.dataset.th;threshold()});$('thReset').onclick=()=>{thState=0;$('th').value=60;threshold();$('thStatus').textContent='已重設為放開狀態（60%）：目前放開'};threshold();
-const seq=[60,29,31,29,31,28,32,35,44,46,43,47,60];let ni=0;function noise(){let a=0,b=0,ac=0,bc=0,A=[],B=[];for(let i=0;i<=ni;i++){let aa=seq[i]<30?1:0,bb=nextState(b,seq[i]);ac+=aa!==a;bc+=bb!==b;a=aa;b=bb;A.push(a);B.push(b)}let x=i=>30+i*24,y=r=>90-r*.75;let step=(v,base)=>v.map((n,i)=>i?`H${x(i)}V${base-n*18}`:`M${x(i)} ${base-n*18}`).join(' ');$('noiseSvg').innerHTML=`<g fill="#dceaff" font-size="10"><text x="8" y="12">比例%</text><text x="8" y="126">單門檻</text><text x="8" y="181">雙門檻</text></g>${[30,45].map(n=>`<path d="M30 ${y(n)}H318" stroke="#7890a6" stroke-dasharray="4 4"/><text x="5" y="${y(n)+3}" fill="white" font-size="9">${n}</text>`).join('')}<polyline points="${seq.slice(0,ni+1).map((r,i)=>`${x(i)},${y(r)}`).join(' ')}" stroke="#fbd46b" stroke-width="2" fill="none"/><path d="${step(A,150)}" stroke="#f28c82" stroke-width="3" fill="none"/><path d="${step(B,205)}" stroke="#65d8bb" stroke-width="3" fill="none"/>`;$('noiseRatio').value=seq[ni]+'%';$('singleCount').value=ac;$('doubleCount').value=bc;$('noiseStatus').textContent=`第 ${ni+1} / ${seq.length} 幀：單門檻${a?'捏合':'放開'}；雙門檻${b?'捏合':'放開'}`;$('noiseNext').disabled=ni===seq.length-1}$('noiseNext').onclick=()=>{ni=Math.min(ni+1,seq.length-1);noise()};$('noiseAll').onclick=()=>{ni=seq.length-1;noise()};$('noiseReset').onclick=()=>{ni=0;noise();$('noiseStatus').textContent='已重設至第 1 / '+seq.length+' 幀：單門檻放開；雙門檻放開'};noise();
-let boxX=100,boxY=-70,pinch=0,held=0;const cv=$('gameCanvas'),ctx=cv.getContext('2d');function draw(){let x=num('gx'),y=num('gy');ctx.fillStyle='#142c45';ctx.fillRect(0,0,480,360);ctx.strokeStyle='#294761';for(let i=0;i<480;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,360);ctx.stroke()}for(let i=0;i<360;i+=30){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(480,i);ctx.stroke()}ctx.strokeStyle='#65d8bb';ctx.setLineDash([5,4]);ctx.strokeRect(365,65,80,80);ctx.setLineDash([]);ctx.fillStyle='#bdeaff';ctx.font='14px system-ui';ctx.fillText('目標區',380,55);ctx.fillStyle='#fbd46b';ctx.fillRect(240+boxX-15,180-boxY-15,30,30);ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(240+x,180-y,12,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='white';ctx.fillText(held?'已抓取':pinch?'捏合中':'放開',15,25)}function game(){let old=pinch,oldHeld=held,x=num('gx'),y=num('gy'),r=num('gr'),valid=$('valid').checked&&$('palmValid').checked,d=Math.hypot(x-boxX,y-boxY),msg='移動游標，準備抓取';if(!valid){pinch=0;held=0;msg='資料無效：取消抓取，方塊留在原地'}else{pinch=nextState(pinch,r);if(!pinch){held=0;if(oldHeld)msg=boxX>=140&&boxX<=190&&boxY>=50&&boxY<=100?'教學任務完成：成功放置！':'已放下方塊'}else{if(!old){if(d<30){held=1;msg='剛捏合且距離小於30：抓取成功'}else msg='太遠，請放開後靠近再捏合'}if(held){boxX=x;boxY=y;msg=oldHeld?'物品跟隨游標':msg}else if(old)msg='持續捏合不會重新抓取，請先放開'}}$('gxO').value=x;$('gyO').value=y;$('grO').value=r+'%';$('gs').value=pinch;$('gh').value=held;$('gd').value=fmt(Math.hypot(x-boxX,y-boxY));$('gm').textContent=msg;draw()};['gx','gy','gr','valid','palmValid'].forEach(id=>$(id).oninput=game);$('grabBtn').onclick=()=>{$('gr').value=20;game()};$('releaseBtn').onclick=()=>{$('gr').value=60;game()};$('gameReset').onclick=()=>{boxX=100;boxY=-70;pinch=held=0;$('gx').value=-120;$('gy').value=0;$('gr').value=60;$('valid').checked=$('palmValid').checked=true;game();$('gm').textContent='已重設實驗：移動游標靠近方塊並捏合'};function pointer(e){let b=cv.getBoundingClientRect();$('gx').value=Math.max(-220,Math.min(220,Math.round((e.clientX-b.left)*480/b.width-240)));$('gy').value=Math.max(-160,Math.min(160,Math.round(180-(e.clientY-b.top)*360/b.height)));game()}cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointer(e)};cv.onpointermove=e=>{if(e.pointerType==='mouse'||cv.hasPointerCapture(e.pointerId))pointer(e)};game();
-let fi=0;function flow(){let v=$('fv').checked,p=$('fp').checked?1:0,r=num('fr'),n=v?nextState(p,r):0;let steps=['讀取手部資料',v?'資料與尺度有效':'資料或尺度無效',v?`計算比例 ${r}%`:'跳過除法或座標更新',v?(p?'檢查是否 > 45%':'檢查是否 < 30%'):'取消捏合',`捏合狀態 = ${n}`,'更新物品狀態'];$('frO').value=r+'%';$('flow').replaceChildren(...steps.map((s,i)=>{let el=document.createElement('span');el.textContent=(i+1)+'. '+s;el.className=i===fi?'active':'';if(i===fi)el.setAttribute('aria-current','step');return el}));$('flowText').textContent=steps[fi];$('flowNext').disabled=fi===steps.length-1}['fv','fp','fr'].forEach(id=>$(id).oninput=()=>{fi=0;flow()});$('flowNext').onclick=()=>{fi=Math.min(fi+1,5);flow()};$('flowReset').onclick=()=>{fi=0;flow();$('flowText').textContent='已重新執行 — '+$('flowText').textContent};flow();
-const tasks=['找出第1、5、9、10點','固定比例並改變遠近','驗證20→35→50→35的狀態','比較單門檻與雙門檻切換次數','在遠處捏合再靠近，觀察不能抓取','成功抓取、移動、放下','抓取中取消A+有效性','在Stretch3開啟原始SB3並記錄實測'];let checks=tasks.map(()=>false);try{let t=JSON.parse(localStorage.getItem('ep02-checks-v1'));if(Array.isArray(t)&&t.length===tasks.length)checks=t.map(Boolean)}catch{}function tasksRender(){let saved=true;try{localStorage.setItem('ep02-checks-v1',JSON.stringify(checks))}catch{saved=false}$('taskList').replaceChildren(...tasks.map((t,i)=>{let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=checks[i];c.onchange=()=>{checks[i]=c.checked;tasksRender()};l.append(c,' '+t);return l}));$('taskProgress').textContent=`完成 ${checks.filter(Boolean).length} / ${tasks.length} 項。${saved?'進度已儲存在此瀏覽器。':'無法儲存，僅保留本次頁面進度。'}`}$('clearTasks').onclick=()=>{checks=tasks.map(()=>false);tasksRender();$('taskProgress').textContent='已清除本機進度（完成 0 / '+tasks.length+' 項）。'};tasksRender();
-</script></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EP02｜捏合與隔空抓取｜Scratch AI 教室</title>
+  <link rel="stylesheet" href="../assets/css/unified-lesson.css">
+  <style>
+    #gameCanvas { background: #142c45; aspect-ratio: 480 / 360; }
+    .blocks-pair { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 8px; }
+    .blocks-pair .block { padding: 4px 8px; font-size: 12.5px; }
+    .blocks-pair .indent { margin-left: 12px; }
+  </style>
+</head>
+<body class="u-teal-btns">
+  <header class="u-header">
+    <div class="u-topbar">
+      <a class="u-home" href="../index.html">← 課程首頁</a>
+      <a class="u-crumb" href="handpose.html">← EP01</a>
+      <div class="u-title">
+        <small>SCRATCH AI CLASSROOM / EP02 / V3.0</small>
+        <h1>EP02｜捏合與隔空抓取</h1>
+      </div>
+      <div class="u-tools">
+        <button type="button" id="uFull">全螢幕</button>
+        <button type="button" onclick="window.print()">列印</button>
+      </div>
+    </div>
+    <nav class="u-tabs" id="uNav" role="tablist" aria-label="EP02 小單元"></nav>
+  </header>
+
+  <main>
+    <section class="u-slide active" data-tab="總覽">
+      <p class="u-eyebrow">EP02 · V3.0 捏合與隔空抓取</p>
+      <h1>從兩點距離到比例、雙門檻與狀態管理</h1>
+      <p class="lead">學習目標：能說明為什麼用比例而非固定距離、為什麼抓取與放開需要不同門檻，以及捏合手勢與物品抓取是兩個不同的狀態。</p>
+      <div class="grid">
+        <div class="panel">
+          <h3>原始 V3 專案</h3>
+          <p>使用第 1、5、9、10 點計算捏合比例，內建 30% 抓取與 45% 放開雙門檻，並以「上次捏合」區分剛捏合的瞬間。</p>
+          <div class="controls">
+            <a class="btn" href="../projects/handpose_camera_demo_v3.sb3" download>下載原始 V3 SB3</a>
+            <a class="btn secondary" href="https://stretch3.champierre.com/" target="_blank" rel="noopener">開啟 Stretch3 ↗</a>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>本單元實驗路線</h3>
+          <p>① 四個手部關鍵點（1、5、9、10）<br>② 等比例縮放 vs 固定距離<br>③ 30% / 45% 雙門檻與防抖比較<br>④ 隔空抓取放置、A+ 取消與逐步流程</p>
+          <p class="note">本頁是離線可操作的數學與程式模擬，不使用攝影機。實際攝影機效果需另於 Stretch3 驗收。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="points" class="u-slide" data-tab="01 關鍵點">
+      <h2>01｜四個關鍵點就夠了</h2>
+      <div class="grid">
+        <div>
+          <svg id="hand" class="u-stage-svg" viewBox="0 0 340 300" role="img" aria-label="21個手部關鍵點與測距線"></svg>
+          <div class="controls">
+            <button data-points="all">全部21點</button>
+            <button data-points="palm">手掌大小</button>
+            <button data-points="pinch">捏合距離</button>
+            <button data-points="used">V3 四點</button>
+          </div>
+        </div>
+        <div class="panel">
+          <p id="pointText" class="status" aria-live="polite"></p>
+          <p>第 1 點：手腕；第 10 點：中指根部。兩點距離代表手掌尺度。</p>
+          <p>第 5 點：拇指尖；第 9 點：食指尖。兩點距離代表捏合程度。</p>
+          <p>V3 使用兩組定位角色與 Scratch「與角色的間距」積木，沒有座標清單，也不需要自行計算平方根。AI 仍辨識全部 21 點。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ratio" class="u-slide" data-tab="02 比例">
+      <h2>02｜距離會變，比例不一定變</h2>
+      <p>同一個手勢靠近鏡頭時，手掌及兩指間距通常一起變大。固定距離門檻容易因遠近而誤判。</p>
+      <div class="grid">
+        <div>
+          <svg id="ratioSvg" class="u-stage-svg" viewBox="0 0 340 260" role="img" aria-label="等比例放大及縮小示意"></svg>
+        </div>
+        <div class="panel">
+          <label>畫面縮放倍數 <output id="scaleO"></output><input id="scale" type="range" min="0.4" max="1.5" step="0.1" value="1"></label>
+          <label>兩指張開程度 <output id="gapO"></output><input id="gap" type="range" min="0" max="100" value="25"></label>
+          <div class="readouts">
+            <div>手掌大小<output id="palmO"></output></div>
+            <div>捏合距離<output id="distO"></output></div>
+            <div>捏合比例<output id="ratioO"></output></div>
+          </div>
+          <p id="formula" class="status"></p>
+          <p id="fixed"></p>
+          <button id="ratioReset" class="secondary">重設比例實驗</button>
+          <p class="note" style="margin-top:6px">原始 V3 先檢查手掌距離大於 1 才做除法；否則重設比例與狀態為 0。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="threshold" class="u-slide" data-tab="03 雙門檻">
+      <h2>03｜雙門檻：同一個比例，可能有兩種狀態</h2>
+      <p>未捏合時，比例嚴格小於 30% 才抓取；已捏合時，嚴格大於 45% 才放開。30% 至 45%（含端點）維持原狀。</p>
+      <div class="grid">
+        <div>
+          <svg viewBox="0 0 340 100" aria-label="雙門檻區間">
+            <rect x="20" y="30" width="90" height="30" fill="#15805f"/>
+            <rect x="110" y="30" width="45" height="30" fill="#c28a31"/>
+            <rect x="155" y="30" width="165" height="30" fill="#506d88"/>
+            <g fill="white" font-size="11" text-anchor="middle">
+              <text x="65" y="49">抓取</text>
+              <text x="132" y="49">維持</text>
+              <text x="237" y="49">放開</text>
+              <text x="20" y="79">0%</text>
+              <text x="110" y="79">30%</text>
+              <text x="155" y="79">45%</text>
+              <text x="320" y="79">100%</text>
+            </g>
+            <path id="marker" stroke="#fff" stroke-width="3" d="M200 13V65"/>
+          </svg>
+          <label>捏合比例 <output id="thO"></output><input id="th" type="range" min="0" max="100" value="60"></label>
+          <div class="controls">
+            <button data-th="20">20%</button>
+            <button data-th="30">30%</button>
+            <button data-th="35">35%</button>
+            <button data-th="45">45%</button>
+            <button data-th="50">50%</button>
+            <button id="thReset" class="secondary">重設（放開）</button>
+          </div>
+        </div>
+        <div class="panel">
+          <p class="status" id="thStatus" aria-live="polite"></p>
+          <p>試試 <b>20 → 35 → 50 → 35</b>。兩次 35% 的結果不同，因為程式記得之前的狀態。這種設計稱為遲滯（Hysteresis）。</p>
+          <p class="note">剛好 30% 與 45% 因採嚴格小於／大於判斷，兩個端點皆維持原本狀態。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="noise" class="u-slide" data-tab="04 防抖">
+      <h2>04｜單門檻與雙門檻防抖比較</h2>
+      <p>假設手勢在門檻附近抖動。單門檻以低於 30% 抓取、其餘放開；雙門檻沿用 V3 規則。兩者皆從放開開始。</p>
+      <div class="grid">
+        <div>
+          <svg id="noiseSvg" class="u-stage-svg" viewBox="0 0 340 215" role="img" aria-label="比例與兩種狀態的時間序列"></svg>
+        </div>
+        <div class="panel">
+          <div class="controls" style="margin-top:0">
+            <button id="noiseNext">下一幀</button>
+            <button id="noiseAll">全部執行</button>
+            <button id="noiseReset" class="secondary">重設</button>
+          </div>
+          <div class="readouts">
+            <div>目前比例<output id="noiseRatio"></output></div>
+            <div>單門檻切換次數<output id="singleCount"></output></div>
+            <div>雙門檻切換次數<output id="doubleCount"></output></div>
+          </div>
+          <p id="noiseStatus" class="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="game" class="u-slide" data-tab="05 抓取實驗">
+      <h2>05｜隔空抓取實驗室</h2>
+      <p>移至方塊（間距 &lt;30）將比例降至 30% 以下抓取，移至目標區後升至 45% 以上放開。遠處先捏合再靠近不會自動抓取。</p>
+      <div class="grid">
+        <div>
+          <canvas id="gameCanvas" class="u-stage-canvas" width="480" height="360" aria-label="抓取實驗舞台：也可用下方座標滑桿控制"></canvas>
+          <p id="gm" class="status" aria-live="polite"></p>
+        </div>
+        <div class="panel">
+          <div class="grid">
+            <label>游標 X <output id="gxO"></output><input id="gx" type="range" min="-220" max="220" value="-120"></label>
+            <label>游標 Y <output id="gyO"></output><input id="gy" type="range" min="-160" max="160" value="0"></label>
+          </div>
+          <label>捏合比例 <output id="grO"></output><input id="gr" type="range" min="0" max="100" value="60"></label>
+          <div class="controls">
+            <label><input id="valid" type="checkbox" checked> A+ 資料有效</label>
+            <label><input id="palmValid" type="checkbox" checked> 手掌大小有效（大於1）</label>
+          </div>
+          <div class="controls">
+            <button id="grabBtn">捏合 20%</button>
+            <button id="releaseBtn">放開 60%</button>
+            <button id="gameReset" class="secondary">重設</button>
+          </div>
+          <div class="readouts">
+            <div>捏合狀態<output id="gs"></output></div>
+            <div>物品已抓取<output id="gh"></output></div>
+            <div>游標間距<output id="gd"></output></div>
+          </div>
+          <p class="note">目標區與完成提示為教學任務；原始 SB3 僅含抓取、移動與放下方塊，並使用平滑游標。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="code" class="u-slide" data-tab="06 積木流程">
+      <h2>06｜Scratch 積木與執行流程</h2>
+      <div class="grid">
+        <div class="panel">
+          <h3>測距A：判斷捏合 ／ 可抓取方塊</h3>
+          <div class="grid blocks-pair">
+            <div class="blocks">
+              <div class="block event">廣播 測量捏合 並等待</div>
+              <div class="block control">如果 <span class="op">距離 &gt; 1</span> 那麼</div>
+              <div class="indent">
+                <div class="block">捏合比例 設為 <span class="op">捏合距離 ÷ 距離</span></div>
+                <div class="block control">如果 <span class="op">捏合狀態 = 0</span> 那麼</div>
+                <div class="indent"><div class="block control">如果 <span class="op">捏合比例 &lt; 抓取門檻</span></div><div class="block">捏合狀態 設為 1</div></div>
+                <div class="block control">否則</div>
+                <div class="indent"><div class="block control">如果 <span class="op">捏合比例 &gt; 放開門檻</span></div><div class="block">捏合狀態 設為 0</div></div>
+              </div>
+              <div class="block control">否則</div>
+              <div class="indent"><div class="block">捏合比例 設為 0</div><div class="block">捏合狀態 設為 0</div></div>
+              <div class="block event">廣播 更新物品 並等待</div>
+            </div>
+            <div class="blocks">
+              <div class="block event">當收到 更新物品</div>
+              <div class="block control">如果 <span class="op">捏合狀態 = 1</span></div>
+              <div class="indent">
+                <div class="block control">如果 <span class="op">上次捏合 = 0</span></div>
+                <div class="indent"><div class="block control">如果 <span class="op">與平滑游標的間距 &lt; 30</span></div><div class="block">物品已抓取 設為 1</div></div>
+                <div class="block control">如果 <span class="op">物品已抓取 = 1</span></div>
+                <div class="block motion">定位到 平滑游標</div>
+              </div>
+              <div class="block control">否則</div>
+              <div class="indent"><div class="block">物品已抓取 設為 0</div></div>
+              <div class="block">上次捏合 設為 捏合狀態</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>逐步流程：觀察分支</h3>
+          <label><input id="fv" type="checkbox" checked> 資料有效且手掌距離大於1</label>
+          <label><input id="fp" type="checkbox"> 原本已捏合</label>
+          <label>目前比例 <output id="frO">20%</output><input id="fr" type="range" min="0" max="100" value="20"></label>
+          <div id="flow" class="flow" aria-live="polite"></div>
+          <p id="flowText" class="status"></p>
+          <div class="controls">
+            <button id="flowNext">下一步</button>
+            <button id="flowReset" class="secondary">重新執行</button>
+          </div>
+          <p class="note">若 A+ 失效，原始 V3 將捏合狀態與物品已抓取設為 0，再更新物品。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tasks" class="u-slide" data-tab="07 檢核問答">
+      <h2>07｜學生挑戰與教師參考答案</h2>
+      <div class="grid">
+        <div class="panel">
+          <h3>實驗檢核表</h3>
+          <div id="taskList"></div>
+          <div class="controls">
+            <button id="clearTasks" class="secondary">清除本機進度</button>
+            <a class="btn secondary" href="data-validation.html">複習 A+ 資料有效性</a>
+          </div>
+          <p id="taskProgress" class="note" aria-live="polite"></p>
+        </div>
+        <div>
+          <details><summary>為什麼比例比固定距離更合適？</summary><p>理想縮放時分子、分母同倍變化，商不變。但手部旋轉與遮擋仍可能造成誤差。</p></details>
+          <details><summary>35% 是抓取還是放開？</summary><p>要看之前狀態；35% 在雙門檻之間，維持原狀。</p></details>
+          <details><summary>剛好 30% 和 45% 呢？</summary><p>原始積木採嚴格小於與大於，兩個端點都不改變狀態。</p></details>
+          <details><summary>為何捏著手移到方塊附近不能抓取？</summary><p>原始 V3 要求上次捏合為 0，只在剛捏合時嘗試抓取，避免誤抓。</p></details>
+          <details><summary>AI 資料失效時為何應停止抓取？</summary><p>過期座標可能不是玩家目前的位置，應先放下物品，避免錯誤操作。A+ 只是一種推測，不能證明手一定存在。</p></details>
+          <div class="panel">
+            <h3>教師建議（兩節課，約 80 分鐘）</h3>
+            <p class="note">第一節：關鍵點 5 分、比例 15 分、雙門檻與防抖 15 分、討論 5 分。第二節：抓取實驗 15 分、積木對照 15 分、實機與研究 10 分。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="u-footer">
+    <button type="button" class="secondary" id="uPrev">← 上一小節</button>
+    <span class="u-counter" id="uPage"></span>
+    <button type="button" id="uNext">下一小節 →</button>
+  </footer>
+  <p class="u-disclaimer">Scratch AI 教室 · 教學模擬不等於攝影機實機驗收</p>
+
+  <script src="../assets/js/unified-shell.js"></script>
+  <script>
+    'use strict';const $=id=>document.getElementById(id),num=id=>+$ (id).value,fmt=n=>n.toFixed(1);const nextState=(prev,r)=>prev?(r>45?0:1):(r<30?1:0);const pts=[[160,270],[120,230],[90,195],[60,160],[35,125],[112,140],[104,95],[100,55],[96,20],[160,125],[160,75],[160,40],[160,10],[200,140],[210,95],[215,58],[220,30],[240,160],[255,130],[270,100],[280,72]],chains=[[1,2,3,4,5],[1,6,7,8,9],[6,10,11,12,13],[10,14,15,16,17],[14,18,19,20,21],[18,1]];function points(mode){let active=mode==='all'?pts.map((_,i)=>i+1):mode==='palm'?[1,10]:mode==='pinch'?[5,9]:[1,5,9,10];$('hand').innerHTML=chains.map(c=>`<polyline points="${c.map(i=>pts[i-1].join(',')).join(' ')}" fill="none" stroke="#7890a6" stroke-width="3"/>`).join('')+[[1,10],[5,9]].filter(c=>mode!=='all'&&c.every(i=>active.includes(i))).map(c=>`<line x1="${pts[c[0]-1][0]}" y1="${pts[c[0]-1][1]}" x2="${pts[c[1]-1][0]}" y2="${pts[c[1]-1][1]}" stroke="#fbd46b" stroke-width="3" stroke-dasharray="5 4"/>`).join('')+pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${active.includes(i+1)?10:6}" fill="${active.includes(i+1)?'#087f8c':'#526b85'}"/><text x="${x}" y="${y+3}" text-anchor="middle" font-size="10" fill="white">${i+1}</text>`).join('');$('pointText').textContent={all:'AI 提供21個點',palm:'1、10：測量手掌尺度',pinch:'5、9：測量兩指間距',used:'V3 使用1、5、9、10共四點'}[mode];document.querySelectorAll('[data-points]').forEach(b=>b.className=b.dataset.points===mode?'':'secondary')};document.querySelectorAll('[data-points]').forEach(b=>b.onclick=()=>points(b.dataset.points));points('used');function ratio(){let s=num('scale'),g=num('gap'),p=100*s,d=g*s;$('scaleO').value=fmt(s)+'倍';$('gapO').value=g+'%';$('palmO').value=fmt(p);$('distO').value=fmt(d);$('ratioO').value=g+'%';$('formula').textContent=`${fmt(d)} ÷ ${fmt(p)} = ${(g/100).toFixed(2)} = ${g}%`;$('fixed').textContent='假設固定距離小於30即抓取：'+(d<30?'抓取':'放開')+'；比例不因縮放改變。';$('ratioSvg').innerHTML=`<g transform="translate(170 210) scale(${s})"><path d="M0 0 L-35 -50 L${-g} -125 M0 0 L0 -100 L0 -125 M0 -100 L35 -80 L35 -120" stroke="#a9c4db" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M0 0V-100" stroke="#60a5fa" stroke-width="3" stroke-dasharray="5 4"/><path d="M${-g} -125H0" stroke="#fbd46b" stroke-width="3" stroke-dasharray="5 4"/>${[[0,0,1],[0,-100,10],[-g,-125,5],[0,-125,9]].map(([x,y,n])=>`<circle cx="${x}" cy="${y}" r="6" fill="#087f8c"/><text x="${x+8}" y="${y+4}" fill="white" font-size="10">${n}</text>`).join('')}</g>`;}['scale','gap'].forEach(id=>$(id).oninput=ratio);$('ratioReset').onclick=()=>{$('scale').value=1;$('gap').value=25;ratio();$('fixed').textContent='已重設為縮放 1.0 倍、張開 25%（比例 25%）。'};ratio();let thState=0;function threshold(){let r=num('th'),old=thState;thState=nextState(old,r);$('thO').value=r+'%';$('marker').setAttribute('d',`M${20+3*r} 13V65`);$('thStatus').textContent=`之前：${old?'捏合':'放開'} → 現在：${thState?'捏合':'放開'}（${old===thState?'維持原狀':'狀態切換'}）`}$('th').oninput=threshold;document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{$('th').value=b.dataset.th;threshold()});$('thReset').onclick=()=>{thState=0;$('th').value=60;threshold();$('thStatus').textContent='已重設為放開狀態（60%）：目前放開'};threshold();
+    const seq=[60,29,31,29,31,28,32,35,44,46,43,47,60];let ni=0;function noise(){let a=0,b=0,ac=0,bc=0,A=[],B=[];for(let i=0;i<=ni;i++){let aa=seq[i]<30?1:0,bb=nextState(b,seq[i]);ac+=aa!==a;bc+=bb!==b;a=aa;b=bb;A.push(a);B.push(b)}let x=i=>30+i*24,y=r=>90-r*.75;let step=(v,base)=>v.map((n,i)=>i?`H${x(i)}V${base-n*18}`:`M${x(i)} ${base-n*18}`).join(' ');$('noiseSvg').innerHTML=`<g fill="#dceaff" font-size="10"><text x="8" y="12">比例%</text><text x="8" y="126">單門檻</text><text x="8" y="181">雙門檻</text></g>${[30,45].map(n=>`<path d="M30 ${y(n)}H318" stroke="#7890a6" stroke-dasharray="4 4"/><text x="5" y="${y(n)+3}" fill="white" font-size="9">${n}</text>`).join('')}<polyline points="${seq.slice(0,ni+1).map((r,i)=>`${x(i)},${y(r)}`).join(' ')}" stroke="#fbd46b" stroke-width="2" fill="none"/><path d="${step(A,150)}" stroke="#f28c82" stroke-width="3" fill="none"/><path d="${step(B,205)}" stroke="#65d8bb" stroke-width="3" fill="none"/>`;$('noiseRatio').value=seq[ni]+'%';$('singleCount').value=ac;$('doubleCount').value=bc;$('noiseStatus').textContent=`第 ${ni+1} / ${seq.length} 幀：單門檻${a?'捏合':'放開'}；雙門檻${b?'捏合':'放開'}`;$('noiseNext').disabled=ni===seq.length-1}$('noiseNext').onclick=()=>{ni=Math.min(ni+1,seq.length-1);noise()};$('noiseAll').onclick=()=>{ni=seq.length-1;noise()};$('noiseReset').onclick=()=>{ni=0;noise();$('noiseStatus').textContent='已重設至第 1 / '+seq.length+' 幀：單門檻放開；雙門檻放開'};noise();
+    let boxX=100,boxY=-70,pinch=0,held=0;const cv=$('gameCanvas'),ctx=cv.getContext('2d');function draw(){let x=num('gx'),y=num('gy');ctx.fillStyle='#142c45';ctx.fillRect(0,0,480,360);ctx.strokeStyle='#294761';for(let i=0;i<480;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,360);ctx.stroke()}for(let i=0;i<360;i+=30){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(480,i);ctx.stroke()}ctx.strokeStyle='#65d8bb';ctx.setLineDash([5,4]);ctx.strokeRect(365,65,80,80);ctx.setLineDash([]);ctx.fillStyle='#bdeaff';ctx.font='14px system-ui';ctx.fillText('目標區',380,55);ctx.fillStyle='#fbd46b';ctx.fillRect(240+boxX-15,180-boxY-15,30,30);ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(240+x,180-y,12,0,Math.PI*2);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='white';ctx.fillText(held?'已抓取':pinch?'捏合中':'放開',15,25)}function game(){let old=pinch,oldHeld=held,x=num('gx'),y=num('gy'),r=num('gr'),valid=$('valid').checked&&$('palmValid').checked,d=Math.hypot(x-boxX,y-boxY),msg='移動游標，準備抓取';if(!valid){pinch=0;held=0;msg='資料無效：取消抓取，方塊留在原地'}else{pinch=nextState(pinch,r);if(!pinch){held=0;if(oldHeld)msg=boxX>=140&&boxX<=190&&boxY>=50&&boxY<=100?'教學任務完成：成功放置！':'已放下方塊'}else{if(!old){if(d<30){held=1;msg='剛捏合且距離小於30：抓取成功'}else msg='太遠，請放開後靠近再捏合'}if(held){boxX=x;boxY=y;msg=oldHeld?'物品跟隨游標':msg}else if(old)msg='持續捏合不會重新抓取，請先放開'}}$('gxO').value=x;$('gyO').value=y;$('grO').value=r+'%';$('gs').value=pinch;$('gh').value=held;$('gd').value=fmt(Math.hypot(x-boxX,y-boxY));$('gm').textContent=msg;draw()};['gx','gy','gr','valid','palmValid'].forEach(id=>$(id).oninput=game);$('grabBtn').onclick=()=>{$('gr').value=20;game()};$('releaseBtn').onclick=()=>{$('gr').value=60;game()};$('gameReset').onclick=()=>{boxX=100;boxY=-70;pinch=held=0;$('gx').value=-120;$('gy').value=0;$('gr').value=60;$('valid').checked=$('palmValid').checked=true;game();$('gm').textContent='已重設實驗：移動游標靠近方塊並捏合'};function pointer(e){let b=cv.getBoundingClientRect();$('gx').value=Math.max(-220,Math.min(220,Math.round((e.clientX-b.left)*480/b.width-240)));$('gy').value=Math.max(-160,Math.min(160,Math.round(180-(e.clientY-b.top)*360/b.height)));game()}cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pointer(e)};cv.onpointermove=e=>{if(e.pointerType==='mouse'||cv.hasPointerCapture(e.pointerId))pointer(e)};game();
+    let fi=0;function flow(){let v=$('fv').checked,p=$('fp').checked?1:0,r=num('fr'),n=v?nextState(p,r):0;let steps=['讀取手部資料',v?'資料與尺度有效':'資料或尺度無效',v?`計算比例 ${r}%`:'跳過除法或座標更新',v?(p?'檢查是否 > 45%':'檢查是否 < 30%'):'取消捏合',`捏合狀態 = ${n}`,'更新物品狀態'];$('frO').value=r+'%';$('flow').replaceChildren(...steps.map((s,i)=>{let el=document.createElement('span');el.textContent=(i+1)+'. '+s;el.className=i===fi?'active':'';if(i===fi)el.setAttribute('aria-current','step');return el}));$('flowText').textContent=steps[fi];$('flowNext').disabled=fi===steps.length-1}['fv','fp','fr'].forEach(id=>$(id).oninput=()=>{fi=0;flow()});$('flowNext').onclick=()=>{fi=Math.min(fi+1,5);flow()};$('flowReset').onclick=()=>{fi=0;flow();$('flowText').textContent='已重新執行 — '+$('flowText').textContent};flow();
+    const tasks=['找出第1、5、9、10點','固定比例並改變遠近','驗證20→35→50→35的狀態','比較單門檻與雙門檻切換次數','在遠處捏合再靠近，觀察不能抓取','成功抓取、移動、放下','抓取中取消A+有效性','在Stretch3開啟原始SB3並記錄實測'];let checks=tasks.map(()=>false);try{let t=JSON.parse(localStorage.getItem('ep02-checks-v1'));if(Array.isArray(t)&&t.length===tasks.length)checks=t.map(Boolean)}catch{}function tasksRender(){let saved=true;try{localStorage.setItem('ep02-checks-v1',JSON.stringify(checks))}catch{saved=false}$('taskList').replaceChildren(...tasks.map((t,i)=>{let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=checks[i];c.onchange=()=>{checks[i]=c.checked;tasksRender()};l.append(c,' '+t);return l}));$('taskProgress').textContent=`完成 ${checks.filter(Boolean).length} / ${tasks.length} 項。${saved?'進度已儲存在此瀏覽器。':'無法儲存，僅保留本次頁面進度。'}`}$('clearTasks').onclick=()=>{checks=tasks.map(()=>false);tasksRender();$('taskProgress').textContent='已清除本機進度（完成 0 / '+tasks.length+' 項）。'};tasksRender();
+    window.initUnifiedTabs();
+  </script>
+</body>
+</html>

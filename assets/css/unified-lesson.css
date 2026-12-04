@@ -1,0 +1,773 @@
+/* Scratch AI Classroom — 統一 EP00 風格簡報架構與精簡自適應樣式 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #f1f5f9;
+  color: #172d43;
+  font: clamp(14px, 0.9vw + 5.5px, 15.5px) / 1.52 system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+/* ---------- 統一頂部深藍頁首與 EP00 膠囊分頁 ---------- */
+.u-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #142c45;
+  color: #fff;
+  padding: 8px max(3%, calc((100% - 1180px) / 2));
+  border-bottom: 1px solid #24415f;
+  box-shadow: 0 2px 10px rgb(10 24 40 / 0.12);
+}
+
+.u-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+}
+
+.u-home,
+.u-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.u-home {
+  background: #087f8c;
+  color: #fff;
+  border: 1px solid #1698a7;
+}
+
+.u-home:hover {
+  background: #0a93a2;
+  color: #fff;
+}
+
+.u-crumb {
+  background: #203f5f;
+  color: #d6ecff;
+  border: 1px solid #35597d;
+}
+
+.u-crumb:hover {
+  background: #2a5179;
+  color: #fff;
+}
+
+.u-title {
+  margin-right: auto;
+  min-width: 0;
+}
+
+.u-title small {
+  display: block;
+  color: #b9d9ed;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.u-title h1 {
+  margin: 0;
+  font-size: clamp(16px, 1.45vw, 20px);
+  line-height: 1.25;
+  color: #fff;
+  font-weight: 700;
+}
+
+.u-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.u-tools button,
+.u-tools a.btn {
+  padding: 4px 10px;
+  font-size: 13px;
+  background: #203f5f;
+  color: #e6f4ff;
+  border: 1px solid #3b6085;
+}
+
+.u-tools button:hover,
+.u-tools a.btn:hover {
+  background: #2d5680;
+}
+
+.u-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.u-tabs button {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  border: 1px solid #9bb2c8;
+  background: #fff;
+  color: #193c59;
+  border-radius: 7px;
+  padding: 5px 11px;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.u-tabs button:hover {
+  background: #e6f2fa;
+}
+
+.u-tabs button.active,
+.u-tabs button[aria-selected="true"] {
+  background: #087f8c;
+  color: #fff;
+  border-color: #087f8c;
+  font-weight: 700;
+}
+
+/* ---------- 主容器與白底分頁卡片 ---------- */
+main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 12px 16px 8px;
+}
+
+section.u-slide {
+  display: none;
+  background: #fff;
+  border: 1px solid #d7e1eb;
+  border-radius: 14px;
+  padding: clamp(12px, 1.5vw, 20px);
+  box-shadow: 0 2px 8px rgb(20 44 69 / 0.04);
+  scroll-margin-top: 96px;
+}
+
+section.u-slide.active {
+  display: block;
+}
+
+.u-eyebrow {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #52677b;
+}
+
+section.u-slide > h1,
+.u-hero-h1 {
+  font-size: clamp(20px, 2vw, 27px);
+  line-height: 1.22;
+  margin: 2px 0 8px;
+  color: #142c45;
+}
+
+h2 {
+  font-size: clamp(17px, 1.45vw, 21px);
+  line-height: 1.28;
+  margin: 0 0 8px;
+  color: #142c45;
+}
+
+h3 {
+  font-size: clamp(14.5px, 1.05vw, 16px);
+  line-height: 1.3;
+  margin: 6px 0 4px;
+  color: #173a58;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+a {
+  color: #08687c;
+}
+
+.lead {
+  font-size: 1.05em;
+  color: #36556d;
+  margin-bottom: 10px;
+}
+
+.muted,
+.note {
+  font-size: 13px;
+  color: #52677b;
+  line-height: 1.45;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 12px 14px;
+  align-items: start;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 10px 12px;
+  align-items: stretch;
+}
+
+.panel {
+  background: #f6f9fc;
+  border: 1px solid #d7e1eb;
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin: 8px 0;
+}
+
+.panel:first-child,
+.grid > .panel,
+.grid > div > .panel:first-child {
+  margin-top: 0;
+}
+
+.panel > h2:first-child,
+.panel > h3:first-child {
+  margin-top: 0;
+}
+
+/* ---------- 互動元件與按鈕 ---------- */
+button,
+.btn,
+a.download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  border: 1px solid #9bb2c8;
+  background: #fff;
+  color: #193c59;
+  border-radius: 7px;
+  padding: 6px 12px;
+  text-decoration: none;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+button:hover,
+.btn:hover,
+a.download:hover {
+  background: #e6f2fa;
+}
+
+button.primary,
+.btn.primary,
+a.btn:not(.secondary),
+a.download.primary,
+body.u-teal-btns main button:not(.secondary),
+body.u-teal-btns main .btn:not(.secondary) {
+  background: #087f8c;
+  color: #fff;
+  border-color: #087f8c;
+}
+
+button.primary:hover,
+.btn.primary:hover,
+a.btn:not(.secondary):hover,
+a.download.primary:hover,
+body.u-teal-btns main button:not(.secondary):hover,
+body.u-teal-btns main .btn:not(.secondary):hover {
+  background: #066974;
+  border-color: #066974;
+}
+
+button.secondary,
+.btn.secondary {
+  background: #fff;
+  color: #193c59;
+  border: 1px solid #9bb2c8;
+}
+
+button[aria-pressed="true"] {
+  background: #087f8c;
+  color: #fff;
+  border-color: #087f8c;
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #e6a23c;
+  outline-offset: 2px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+label {
+  display: block;
+  margin: 5px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 2px 0;
+  accent-color: #087f8c;
+}
+
+input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  accent-color: #087f8c;
+}
+
+select,
+input[type="number"],
+textarea {
+  font: inherit;
+  font-size: 13.5px;
+  padding: 5px 8px;
+  border: 1px solid #9bb2c8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172d43;
+  max-width: 100%;
+}
+
+output {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #08687c;
+}
+
+/* ---------- 讀數卡、狀態、公式與積木 ---------- */
+.readouts,
+.metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.readouts div,
+.metrics div {
+  flex: 1;
+  min-width: 95px;
+  background: #edf4f8;
+  border: 1px solid #d7e1eb;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: #36556d;
+}
+
+.readouts output,
+.metrics strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  color: #142c45;
+  overflow-wrap: anywhere;
+}
+
+.status,
+.flag,
+.formula {
+  background: #edf4f8;
+  border-left: 4px solid #087f8c;
+  border-radius: 7px;
+  padding: 8px 11px;
+  margin: 6px 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.formula {
+  font-size: clamp(14px, 1.4vw, 17px);
+}
+
+.bad {
+  color: #a62922;
+  font-weight: 700;
+}
+
+.good {
+  color: #086b51;
+  font-weight: 700;
+}
+
+.orange { color: #bd570c; }
+.green { color: #087b62; }
+.blue { color: #205bc1; }
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #eaf0f6;
+  border: 1px solid #d7e1eb;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+
+/* Scratch 積木示意 */
+.blocks,
+.scratch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: 13.5px;
+}
+
+.scratch {
+  background: #fff8e6;
+  border-left: 4px solid #ffab19;
+  padding: 9px 11px;
+  border-radius: 8px;
+}
+
+.scratch p {
+  margin: 3px 0;
+}
+
+.scratch strong {
+  color: #287a36;
+}
+
+.block {
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: #fff;
+  background: #397fe0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.block.event,
+.event { background: #8d6500; }
+.block.var,
+.var { background: #bd590c; }
+.block.sense,
+.sense { background: #16788f; }
+.block.control { background: #a96600; }
+.block.motion { background: #397ddd; }
+.op { background: #227b35; border-radius: 14px; padding: 1px 7px; display: inline-block; }
+.indent { margin-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.loop { border: 2px solid #e5a324; border-left-width: 9px; border-radius: 7px; padding: 7px; display: grid; gap: 3px; width: 100%; }
+
+/* ---------- 圖表與互動舞台自適應縮放（不影響座標換算） ---------- */
+svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #142c45;
+  border-radius: 10px;
+}
+
+svg.u-light-svg {
+  background: #f8fbff;
+  border: 1px solid #d7e1eb;
+}
+
+.u-stage-svg {
+  max-height: clamp(195px, 36vh, 300px);
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.u-stage-canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: clamp(205px, 38vh, 320px);
+  height: auto;
+  margin-inline: auto;
+}
+
+.u-img-fit {
+  max-height: clamp(180px, 34vh, 290px);
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 4px auto;
+  border-radius: 8px;
+  border: 1px solid #d7e1eb;
+}
+
+/* ---------- 表格、流程圖、手風琴 ---------- */
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13.5px;
+}
+
+td,
+th {
+  padding: 5px 8px;
+  border-bottom: 1px solid #d7e1eb;
+  text-align: left;
+}
+
+th {
+  background: #edf4f8;
+}
+
+tr.active {
+  background: #d7eee9;
+  font-weight: 700;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.flow.u-col {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.flow span {
+  padding: 6px 10px;
+  background: #eaf0f6;
+  border: 1px solid #cbd7e4;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.flow span.active,
+.flow span[aria-current="step"] {
+  background: #087f8c;
+  color: #fff;
+  border-color: #087f8c;
+  font-weight: 700;
+}
+
+.flow b {
+  color: #087f8c;
+}
+
+.node {
+  border: 1px solid #91aabe;
+  padding: 6px 12px;
+  border-radius: 7px;
+  text-align: center;
+  background: #f0f6fb;
+  min-width: min(75%, 360px);
+  font-size: 13px;
+}
+
+.node.on {
+  background: #087f8c;
+  color: #fff;
+  border-color: #087f8c;
+}
+
+.node.decision {
+  border-color: #c28a31;
+  background: #fff7e6;
+}
+
+.branch {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.branch > div {
+  background: #eaf2f8;
+  border: 1px solid #cfdbe6;
+  padding: 7px 10px;
+  border-radius: 7px;
+  flex: 1;
+  min-width: 140px;
+  font-size: 12.5px;
+}
+
+.arrow {
+  color: #617a91;
+  font-size: 13px;
+  line-height: 1;
+}
+
+details {
+  padding: 7px 10px;
+  border: 1px solid #d7e1eb;
+  border-radius: 8px;
+  background: #f8fbfe;
+  margin: 6px 0;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  color: #142c45;
+}
+
+details p {
+  margin-top: 6px;
+  font-size: 13.5px;
+}
+
+.step {
+  border: 1px solid #d7e0ea;
+  padding: 8px 10px;
+  border-radius: 7px;
+  margin: 4px 0;
+  font-size: 13.5px;
+}
+
+.step.active {
+  border: 2px solid #087f8c;
+  background: #e4f4f2;
+  font-weight: 700;
+}
+
+/* ---------- 統一底部換頁列 ---------- */
+.u-footer {
+  max-width: 1180px;
+  margin: auto;
+  padding: 6px 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.u-footer .u-counter {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #36556d;
+}
+
+.u-disclaimer {
+  max-width: 1180px;
+  margin: auto;
+  padding: 0 16px 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #52677b;
+}
+
+@media (max-width: 600px) {
+  .u-header {
+    padding: 7px 12px;
+  }
+  .u-tabs {
+    gap: 5px;
+  }
+  .u-tabs button {
+    padding: 4px 8px;
+    font-size: 12.5px;
+  }
+  main {
+    padding: 10px 10px 8px;
+  }
+  section.u-slide {
+    padding: 11px;
+  }
+  .panel {
+    padding: 10px;
+  }
+  .u-footer {
+    padding: 6px 10px 14px;
+  }
+}
+
+@media print {
+  .u-header,
+  .u-footer,
+  button,
+  .btn,
+  .download,
+  input[type="range"] {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+  main {
+    padding: 0;
+  }
+  section.u-slide {
+    display: block !important;
+    border: 0;
+    box-shadow: none;
+    break-after: page;
+    padding: 8px 0;
+  }
+  .panel {
+    break-inside: avoid;
+    background: #fff;
+  }
+}

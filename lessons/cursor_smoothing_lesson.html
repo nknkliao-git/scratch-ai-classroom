@@ -1,15 +1,228 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>影像辨識遊戲｜游標平滑與防抖</title><style>
-:root{color-scheme:light;--ink:#172b40;--muted:#526477;--blue:#1766b2;--red:#d64e43;--line:#dce5ec;--bg:#f1f5f8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.75 system-ui,'Microsoft JhengHei',sans-serif}main{max-width:1100px;margin:auto;padding:24px}header,section{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,40px);margin:20px 0}header{background:#17334c;color:white}h1{font-size:clamp(32px,5vw,54px);line-height:1.2;margin:12px 0}h2{font-size:clamp(24px,3vw,32px);line-height:1.4;margin:0 0 16px}h3{font-size:22px;margin:18px 0 8px}p{margin:10px 0}small,.muted{color:var(--muted)}header small{color:#d0e5f5}nav{display:flex;flex-wrap:wrap;gap:8px}nav a{color:var(--blue);text-decoration:none;background:white;border:1px solid var(--line);padding:7px 14px;border-radius:10px}.formula{background:#edf4fb;padding:18px;border-radius:12px;font-weight:700;text-align:center;font-size:clamp(18px,3vw,26px)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}.panel{border:1px solid var(--line);border-radius:12px;padding:16px}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}button{font:inherit;font-weight:650;background:var(--blue);color:white;border:0;border-radius:9px;padding:9px 16px;cursor:pointer}button.secondary{background:#e9eff5;color:var(--ink)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #e5a526;outline-offset:3px}input[type=range]{width:100%;accent-color:var(--blue)}label{display:block;font-weight:650}output{font-variant-numeric:tabular-nums;color:var(--blue);font-weight:bold}svg{width:100%;height:auto;display:block;overflow:visible}.legend{display:flex;gap:20px;flex-wrap:wrap}.red{color:var(--red)}.blue{color:var(--blue)}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{background:#edf3f7}.scroll{overflow:auto}.scratch{background:#f5f7fa;border-radius:12px;padding:18px;font-size:15px;line-height:1.8}.hat,.loop,.motion{display:table;padding:7px 12px;color:white;font-weight:700;border-radius:7px;margin:3px 0}.hat{background:#bd8500;border-radius:18px 18px 5px 5px}.loop{background:#b86d09}.motion{background:#2769c4;margin-left:18px}.operator{background:#237d45;border-radius:18px;padding:3px 8px;display:inline-block}.arena{position:relative;height:250px;border:1px solid var(--line);border-radius:12px;touch-action:none;background:repeating-linear-gradient(0deg,transparent,transparent 24px,#e7edf2 25px),repeating-linear-gradient(90deg,#f8fafc,#f8fafc 24px,#e7edf2 25px);overflow:hidden;cursor:crosshair}.dot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}.target{background:var(--red)}.cursor{background:var(--blue);border:3px solid white;box-shadow:0 0 0 2px var(--blue)}.task label{font-weight:400;margin:9px 0}.task input{width:20px;height:20px;vertical-align:middle;accent-color:var(--blue)}details{margin:12px 0;border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:700}footer{color:var(--muted);font-size:15px;padding:12px}@media print{body{background:white;font-size:12pt}main{padding:0}section,header{break-inside:avoid;box-shadow:none;margin:10px 0;padding:18px}nav,.controls,.no-print{display:none}header{background:white;color:var(--ink)}header small{color:var(--muted)}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-</style></head><body><a href="../index.html" style="display:inline-block;padding:8px 12px;background:#087f8c;color:white;border-radius:6px;text-decoration:none;margin:8px">← 課程首頁</a><main><header><small>國小資訊校隊 · AI 影像辨識 × 遊戲設計</small><h1>讓游標追上手指，<br/>而不是跟著手指亂跳。</h1><p>認識平滑權重、線性插值（LERP）與指數移動平均（EMA）</p><p>教學建議：30–40 分鐘｜先觀察、再計算、最後實驗</p></header><nav><a href="#concept">01 原理</a><a href="#step">02 逐幀實驗</a><a href="#noise">03 防抖實驗</a><a href="#live">04 跟手體驗</a><a href="#scratch">05 Scratch</a><a href="#task">06 挑戰</a></nav>
-<section id="concept"><h2>01｜為什麼游標不直接到手指的位置？</h2><p>攝影機與 AI 每次辨識的手指座標可能稍有不同，即使手指沒有移動。遊戲如果直接使用辨識結果，游標就可能一直抖動。</p><div class="grid"><div class="panel"><h3>直接跟隨</h3><svg aria-label="游標從零直接移動到一百" role="img" viewbox="0 0 300 100"><path d="M25 65H275" stroke="#b7c7d6"></path><path d="M25 38H265l-9 -6m9 6l-9 6" fill="none" stroke="#1766b2" stroke-width="3"></path><circle cx="25" cy="65" fill="#1766b2" r="6"></circle><circle cx="275" cy="65" fill="#d64e43" r="9"></circle><text text-anchor="middle" x="25" y="90">0</text><text text-anchor="middle" x="275" y="90">100</text><text text-anchor="middle" x="150" y="25">一次移動 100</text></svg><p>辨識到哪裡，就跳到哪裡。</p></div><div class="panel"><h3>平滑跟隨</h3><svg aria-label="游標依序到六十、八十四、九十三點六" role="img" viewbox="0 0 300 100"><path d="M25 65H275" stroke="#b7c7d6"></path><path d="M25 28H170l-8 -5m8 5l-8 5 M175 42H230l-8 -5m8 5l-8 5 M235 55H253" fill="none" stroke="#1766b2" stroke-width="2.5"></path><g fill="#1766b2"><circle cx="25" cy="65" r="5"></circle><circle cx="175" cy="65" r="6"></circle><circle cx="235" cy="65" r="6"></circle><circle cx="259" cy="65" r="5"></circle></g><circle cx="275" cy="65" fill="#d64e43" r="7"></circle><g font-size="12" text-anchor="middle"><text x="25" y="90">0</text><text x="175" y="90">60</text><text x="235" y="90">84</text><text x="275" y="90">100</text></g></svg><p>每次只走剩下距離的 60%。</p></div></div><div class="formula">新位置 = 舊位置 +（目標 − 舊位置）× 0.6</div><p><b>重點：</b>0.6 不是每次移動 60 像素，而是移動剩餘距離的 60%。用分配律也可以寫成：新位置 = 舊位置 × 0.4 + 目標 × 0.6。</p></section>
-<section id="step"><h2>02｜逐幀實驗：游標怎麼追上目標？</h2><div class="grid"><div><label for="alpha">平滑權重：<output id="av">0.6</output></label><input id="alpha" max="1" min="0" step="0.1" type="range" value="0.6"/></div><div><label for="goal">目標座標：<output id="gv">100</output></label><input id="goal" max="100" min="0" type="range" value="100"/></div></div><svg aria-label="食指與游標位置比較" id="track" role="img" viewbox="0 0 600 150"></svg><div class="legend"><span class="red">● 食指目標</span><span class="blue">● 遊戲游標</span></div><div aria-live="polite" class="formula" id="calc"></div><div class="controls"><button id="next">執行下一幀</button><button class="secondary" id="reset">重設位置與紀錄</button></div><div class="scroll"><table><thead><tr><th>幀</th><th>舊位置</th><th>目標</th><th>移動量</th><th>新位置</th></tr></thead><tbody id="history"></tbody></table></div><p>觀察：距離越遠，移動量越大；越靠近目標，移動量越小。試著在第 3 幀把目標改到左邊，看看移動量是否變成負數。</p></section>
-<section id="noise"><h2>03｜防抖實驗：手不動，AI 卻一直跳</h2><p>假設真實手指座標是 100，以下紅線是模擬的 AI 辨識結果，藍線是平滑後的游標。</p><label for="noiseAlpha">平滑權重：<output id="nv">0.6</output></label><input id="noiseAlpha" max="1" min="0" step="0.1" type="range" value="0.6"/><div class="controls"><button class="secondary preset" data-a="1">1.0 直接跟隨</button><button class="secondary preset" data-a="0.6">0.6 折衷</button><button class="secondary preset" data-a="0.1">0.1 強平滑</button></div><svg aria-label="原始座標與平滑後座標折線圖" id="chart" role="img" viewbox="0 0 600 250"></svg><div class="legend"><span class="red">● 原始辨識</span><span class="blue">● 平滑游標</span></div><div class="grid"><div class="panel">原始最大值 − 最小值<br/><strong>10 px</strong></div><div class="panel">平滑後最大值 − 最小值<br/><strong aria-live="polite" id="spread"></strong></div></div><p>如果舊位置是 100，而 AI 突然辨識為 105，使用 0.6 時游標只移動 3 像素，到達 103。誤差被減弱，但不會保證完全消失。</p><p><b>我們沒有讓 AI 辨識更準，而是降低辨識誤差對遊戲畫面的影響。</b></p></section>
-<section id="live"><h2>04｜跟手體驗：穩定與靈敏的取捨</h2><p>在下方區域移動滑鼠，或用手指拖曳。紅點代表目標，藍點代表游標。試著快速移動後突然停止。</p><label for="liveAlpha">權重：<output id="lv">0.6</output></label><input id="liveAlpha" max="1" min="0" step="0.1" type="range" value="0.6"/><div aria-label="游標實驗區，可用方向鍵移動目標" class="arena" id="arena" tabindex="0"><div class="dot target" id="tDot"></div><div class="dot cursor" id="cDot"></div></div><div class="controls"><button aria-pressed="false" class="secondary" id="jitter">開啟模擬辨識抖動</button><button class="secondary" id="liveReset">重設</button></div><p class="muted">模擬固定約 30 次更新／秒；非真實攝影機辨識。鍵盤也可使用方向鍵操作。</p><div class="scroll"><table><thead><tr><th>權重</th><th>跟手速度</th><th>防抖能力</th></tr></thead><tbody><tr><td>1.0</td><td>立即</td><td>無</td></tr><tr><td>0.6</td><td>快</td><td>中等</td></tr><tr><td>0.3</td><td>較慢</td><td>較強</td></tr><tr><td>0.1</td><td>慢</td><td>強</td></tr><tr><td>0.0</td><td>停止</td><td>游標凍結</td></tr></tbody></table></div><p>沒有適用所有遊戲的最佳權重；遊戲玩法與更新頻率都會影響選擇。</p></section>
-<section id="scratch"><h2>05｜把數學變成 Scratch 積木</h2><p>先用滑鼠代替 AI 食指座標，驗證成功後再接上影像辨識。</p><div class="grid"><div><h3>直接跟隨</h3><div class="scratch"><div class="hat">當綠旗被點擊</div><div class="loop">重複無限次</div><div class="motion">將 x 設為（滑鼠的 x 座標）</div><div class="motion">將 y 設為（滑鼠的 y 座標）</div></div></div><div><h3>平滑跟隨</h3><div class="scratch"><div class="hat">當綠旗被點擊</div><div class="loop">重複無限次</div><div class="motion">x 改變 <span class="operator">(滑鼠 x − x 座標) × 0.6</span></div><div class="motion">y 改變 <span class="operator">(滑鼠 y − y 座標) × 0.6</span></div></div></div></div><p><b>設為：</b>指定新位置。<b>改變：</b>在原位置上增加或減少一段距離。</p><p class="muted">積木為教學示意；若影像辨識暫時沒有有效座標，應保留上一個有效游標位置或依遊戲規則暫停操作。</p></section>
-<section id="task"><h2>06｜校隊挑戰：找出最適合遊戲的權重</h2><div class="task"><label><input id="task1" type="checkbox"/> 比較 1.0、0.6、0.1 的抖動程度。</label><label><input id="task2" type="checkbox"/> 比較快速移動時的跟手速度。</label><label><input id="task3" type="checkbox"/> 固定更新頻率與測試動作，只改變權重。</label><label><input id="task4" type="checkbox"/> 選出適合自己遊戲的權重，說明理由。</label></div><p>學生紀錄：我的遊戲類型 ______；選擇權重 ______；觀察結果 ______；取捨原因 ______。</p><details><summary>教師提問與參考答案</summary><p>若位置 20、目標 80、權重 0.6，新位置是多少？答案：56。若下一幀目標不變，新位置是 70.4。</p><p>為什麼 0.1 看起來比較穩？因為每次只接受目標與目前位置差距的 10%，但真正的移動也會被延遲。</p><p>0.6 在每一幀都是最佳值嗎？不是。需要以遊戲目標、更新頻率和實測結果決定。</p></details><details><summary>進階挑戰：自適應平滑（Adaptive Smoothing）</summary><p>能不能快速移動時提高權重、接近靜止時降低權重？先設計速度判斷方式，再用實驗驗證是否把辨識雜訊誤判成真正移動。</p><p>教師補充：每次更新是一次 LERP；反覆使用固定權重與上一個平滑值，就形成 EMA。權重越小，通常越平滑，但延遲越大。</p></details><p class="muted">勾選進度會嘗試儲存在此瀏覽器；私人模式或本機檔案限制可能使儲存無法使用。</p><div class="controls"><button class="secondary" onclick="window.print()">列印／儲存 PDF 教學筆記</button></div></section><footer>教學示例使用模擬座標，非真實 AI 測量資料。所有功能均在瀏覽器本機執行，不需要網路或攝影機。</footer></main>
-<script>
-const $=id=>document.getElementById(id), fmt=n=>Number(n.toFixed(3)).toString();let pos=0,frame=0;const a=$('alpha'),g=$('goal');function stepDraw(){let w=+a.value,t=+g.value,x=v=>35+v*5.3;$('av').value=w.toFixed(1);$('gv').value=t;$('track').innerHTML=`<path d="M35 72H565" stroke="#c4d0dc" stroke-width="2"/>${[0,20,40,60,80,100].map(v=>`<path d="M${x(v)} 66v12" stroke="#aabaca"/><text x="${x(v)}" y="94" text-anchor="middle" font-size="13">${v}</text>`).join('')}<circle cx="${x(t)}" cy="35" r="9" fill="#d64e43"/><path d="M${x(t)} 45V65" stroke="#d64e43" stroke-dasharray="3 3"/><text x="${Math.max(60,Math.min(540,x(t)))}" y="18" text-anchor="middle" fill="#d64e43">目標 ${t}</text><circle cx="${x(pos)}" cy="115" r="9" fill="#1766b2"/><text x="${Math.max(65,Math.min(535,x(pos)))}" y="143" text-anchor="middle" fill="#1766b2">游標 ${fmt(pos)}</text>`;$('calc').textContent=`下一幀：${fmt(pos)} + (${t} − ${fmt(pos)}) × ${w.toFixed(1)} = ${fmt(pos+(t-pos)*w)}`;}a.oninput=g.oninput=stepDraw;$('next').onclick=()=>{let old=pos,t=+g.value,d=(t-pos)*+a.value;pos+=d;frame++;let r=$('history').insertRow(0);[frame,fmt(old),t,fmt(d),fmt(pos)].forEach(v=>r.insertCell().textContent=v);stepDraw()};$('reset').onclick=()=>{pos=0;frame=0;$('history').innerHTML='';stepDraw()};stepDraw();
-const raw=[100,100,105,95,105,95,100,104,96,103,97,100,100,100];function chart(){let w=+$('noiseAlpha').value,p=raw[0],f=raw.map(v=>p+=(v-p)*w),x=i=>42+i*41,y=v=>20+(106-v)*16;$('nv').value=w.toFixed(1);$('chart').innerHTML=`${[94,96,98,100,102,104,106].map(v=>`<path d="M42 ${y(v)}H575" stroke="#cbd6e0" ${v===100?'stroke-dasharray="5 4"':''}/><text x="32" y="${y(v)+4}" text-anchor="end" font-size="12">${v}</text>`).join('')}${[raw,f].map((r,i)=>`<polyline points="${r.map((v,j)=>`${x(j)},${y(v)}`).join(' ')}" fill="none" stroke="${i?'#1766b2':'#d64e43'}" stroke-width="${i?3:2}"/>`).join('')}${f.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#1766b2"/>`).join('')}<text x="300" y="242" text-anchor="middle" font-size="13">影像幀數（1–14）</text>`;$('spread').textContent=fmt(Math.max(...f)-Math.min(...f))+' px';}$('noiseAlpha').oninput=chart;document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{$('noiseAlpha').value=b.dataset.a;chart()});chart();
-let target=[.5,.5],cursor=[.5,.5],jitter=false,arena=$('arena'),la=$('liveAlpha');function paint(el,p){el.style.left=p[0]*100+'%';el.style.top=p[1]*100+'%'}function move(e){let r=arena.getBoundingClientRect();target=[Math.max(.02,Math.min(.98,(e.clientX-r.left)/r.width)),Math.max(.04,Math.min(.96,(e.clientY-r.top)/r.height))]}arena.onpointermove=move;arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);move(e)};arena.onkeydown=e=>{let d={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[e.key];if(d){e.preventDefault();target=target.map((v,i)=>Math.max(.04,Math.min(.96,v+d[i])))}};la.oninput=()=>{$('lv').value=(+la.value).toFixed(1)};$('jitter').onclick=()=>{jitter=!jitter;$('jitter').setAttribute('aria-pressed',jitter);$('jitter').textContent=jitter?'關閉模擬辨識抖動（已開啟）':'開啟模擬辨識抖動'};$('liveReset').onclick=()=>{target=[.5,.5];cursor=[.5,.5];paint($('tDot'),target);paint($('cDot'),cursor)};setInterval(()=>{let r=arena.getBoundingClientRect(),s=target.map((v,i)=>Math.max(0,Math.min(1,v+(jitter?(Math.random()-.5)*14/Math.max(1,i?r.height:r.width):0))));cursor=cursor.map((v,i)=>v+(s[i]-v)*+la.value);paint($('tDot'),s);paint($('cDot'),cursor)},1000/30);document.querySelectorAll('.task input').forEach(e=>{try{e.checked=localStorage.getItem('cursor-lesson-'+e.id)==='true'}catch{}e.onchange=()=>{try{localStorage.setItem('cursor-lesson-'+e.id,e.checked)}catch{}}});
-</script></body></html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>影像辨識遊戲｜游標平滑與防抖｜Scratch AI 教室</title>
+  <link rel="stylesheet" href="../assets/css/unified-lesson.css"/>
+  <style>
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;font-weight:700}
+    .red{color:#d64e43}.blue{color:#1766b2}
+    .hat,.loop,.motion{display:table;padding:5px 10px;color:white;font-weight:700;border-radius:6px;margin:3px 0;font-size:13px}
+    .hat{background:#bd8500;border-radius:14px 14px 5px 5px}
+    .loop{background:#b86d09}
+    .motion{background:#2769c4;margin-left:14px}
+    .operator{background:#237d45;border-radius:14px;padding:1px 7px;display:inline-block}
+    .arena{position:relative;height:220px;border:1px solid #cbd7e4;border-radius:10px;touch-action:none;background:repeating-linear-gradient(0deg,transparent,transparent 24px,#e7edf2 25px),repeating-linear-gradient(90deg,#f8fafc,#f8fafc 24px,#e7edf2 25px);overflow:hidden;cursor:crosshair}
+    .dot{position:absolute;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+    .target{background:#d64e43}
+    .cursor{background:#1766b2;border:3px solid white;box-shadow:0 0 0 2px #1766b2}
+    .scroll{overflow:auto;max-height:220px}
+    .scroll th,.scroll td{text-align:right}
+    .scroll th:first-child,.scroll td:first-child{text-align:left}
+  </style>
+</head>
+<body>
+  <header class="u-header">
+    <div class="u-topbar">
+      <a class="u-home" href="../index.html">← 課程首頁</a>
+      <div class="u-title">
+        <small>國小資訊校隊 · AI 影像辨識 × 遊戲設計・補充實驗</small>
+        <h1>游標平滑與防抖（LERP / EMA）</h1>
+      </div>
+      <div class="u-tools">
+        <button type="button" id="uFull">全螢幕</button>
+        <button type="button" onclick="window.print()">列印</button>
+      </div>
+    </div>
+    <nav class="u-tabs" id="uNav" role="tablist" aria-label="平滑實驗小單元"></nav>
+  </header>
+
+  <main>
+    <section class="u-slide active" data-tab="總覽">
+      <p class="u-eyebrow">補充實驗 · 線性插值（LERP）與指數移動平均（EMA）</p>
+      <h1>讓游標追上手指，而不是跟著手指亂跳。</h1>
+      <p class="lead">教學建議：30–40 分鐘｜先觀察、再計算、最後實驗。</p>
+      <div class="grid">
+        <div class="panel">
+          <h3>核心公式</h3>
+          <div class="formula">新位置 = 舊位置 +（目標 − 舊位置）× 平滑權重</div>
+          <p>攝影機與 AI 每次辨識的手指座標可能稍有不同；降低單幀誤差對游標的影響，畫面就會更穩定。</p>
+        </div>
+        <div class="panel">
+          <h3>六個探索步驟</h3>
+          <p>01 原理對照 → 02 逐幀計算 → 03 防抖折線 → 04 跟手體驗 → 05 Scratch 積木 → 06 校隊挑戰</p>
+          <div class="controls">
+            <a class="btn primary" href="#concept">開始 01 原理</a>
+            <a class="btn secondary" href="handpose.html">前往 EP01</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="u-slide" id="concept" data-tab="01 原理">
+      <h2>01｜為什麼游標不直接到手指的位置？</h2>
+      <p>攝影機與 AI 每次辨識的手指座標可能稍有不同，即使手指沒有移動。遊戲如果直接使用辨識結果，游標就可能一直抖動。</p>
+      <div class="grid">
+        <div class="panel">
+          <h3>直接跟隨</h3>
+          <svg class="u-light-svg u-stage-svg" aria-label="游標從零直接移動到一百" role="img" viewbox="0 0 300 100">
+            <path d="M25 65H275" stroke="#b7c7d6"></path>
+            <path d="M25 38H265l-9 -6m9 6l-9 6" fill="none" stroke="#1766b2" stroke-width="3"></path>
+            <circle cx="25" cy="65" fill="#1766b2" r="6"></circle>
+            <circle cx="275" cy="65" fill="#d64e43" r="9"></circle>
+            <text text-anchor="middle" x="25" y="90">0</text>
+            <text text-anchor="middle" x="275" y="90">100</text>
+            <text text-anchor="middle" x="150" y="25">一次移動 100</text>
+          </svg>
+          <p>辨識到哪裡，就跳到哪裡。</p>
+        </div>
+        <div class="panel">
+          <h3>平滑跟隨</h3>
+          <svg class="u-light-svg u-stage-svg" aria-label="游標依序到六十、八十四、九十三點六" role="img" viewbox="0 0 300 100">
+            <path d="M25 65H275" stroke="#b7c7d6"></path>
+            <path d="M25 28H170l-8 -5m8 5l-8 5 M175 42H230l-8 -5m8 5l-8 5 M235 55H253" fill="none" stroke="#1766b2" stroke-width="2.5"></path>
+            <g fill="#1766b2"><circle cx="25" cy="65" r="5"></circle><circle cx="175" cy="65" r="6"></circle><circle cx="235" cy="65" r="6"></circle><circle cx="259" cy="65" r="5"></circle></g>
+            <circle cx="275" cy="65" fill="#d64e43" r="7"></circle>
+            <g font-size="12" text-anchor="middle"><text x="25" y="90">0</text><text x="175" y="90">60</text><text x="235" y="90">84</text><text x="275" y="90">100</text></g>
+          </svg>
+          <p>每次只走剩下距離的 60%。</p>
+        </div>
+      </div>
+      <div class="formula">新位置 = 舊位置 +（目標 − 舊位置）× 0.6</div>
+      <p><b>重點：</b>0.6 不是每次移動 60 像素，而是移動剩餘距離的 60%（等價於 舊位置 × 0.4 + 目標 × 0.6）。</p>
+    </section>
+
+    <section class="u-slide" id="step" data-tab="02 逐幀實驗">
+      <h2>02｜逐幀實驗：游標怎麼追上目標？</h2>
+      <div class="grid">
+        <div>
+          <div class="grid">
+            <label for="alpha">平滑權重：<output id="av">0.6</output><input id="alpha" max="1" min="0" step="0.1" type="range" value="0.6"/></label>
+            <label for="goal">目標座標：<output id="gv">100</output><input id="goal" max="100" min="0" type="range" value="100"/></label>
+          </div>
+          <svg class="u-light-svg u-stage-svg" aria-label="食指與游標位置比較" id="track" role="img" viewbox="0 0 600 150"></svg>
+          <div class="legend"><span class="red">● 食指目標</span><span class="blue">● 遊戲游標</span></div>
+          <div aria-live="polite" class="formula" id="calc"></div>
+          <div class="controls">
+            <button class="primary" id="next">執行下一幀</button>
+            <button class="secondary" id="reset">重設位置與紀錄</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>計算紀錄</h3>
+          <div class="scroll">
+            <table><thead><tr><th>幀</th><th>舊位置</th><th>目標</th><th>移動量</th><th>新位置</th></tr></thead><tbody id="history"></tbody></table>
+          </div>
+          <p class="note" style="margin-top:6px">觀察：距離越遠移動量越大；第 3 幀可把目標移到左邊看負數移動量。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="u-slide" id="noise" data-tab="03 防抖實驗">
+      <h2>03｜防抖實驗：手不動，AI 卻一直跳</h2>
+      <div class="grid">
+        <div>
+          <svg class="u-light-svg u-stage-svg" aria-label="原始座標與平滑後座標折線圖" id="chart" role="img" viewbox="0 0 600 250"></svg>
+          <div class="legend"><span class="red">● 原始辨識</span><span class="blue">● 平滑游標</span></div>
+        </div>
+        <div class="panel">
+          <label for="noiseAlpha">平滑權重：<output id="nv">0.6</output><input id="noiseAlpha" max="1" min="0" step="0.1" type="range" value="0.6"/></label>
+          <div class="controls">
+            <button class="secondary preset" data-a="1">1.0 直接跟隨</button>
+            <button class="secondary preset" data-a="0.6">0.6 折衷</button>
+            <button class="secondary preset" data-a="0.1">0.1 強平滑</button>
+          </div>
+          <div class="readouts">
+            <div>原始最大 − 最小<output>10 px</output></div>
+            <div>平滑後最大 − 最小<output aria-live="polite" id="spread"></output></div>
+          </div>
+          <p>若舊位置 100 而 AI 跳到 105，權重 0.6 只移動 3 px 到達 103。<b>我們沒有讓 AI 更準，而是降低誤差對畫面的影響。</b></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="u-slide" id="live" data-tab="04 跟手體驗">
+      <h2>04｜跟手體驗：穩定與靈敏的取捨</h2>
+      <div class="grid">
+        <div>
+          <div aria-label="游標實驗區，可用方向鍵移動目標" class="arena" id="arena" tabindex="0">
+            <div class="dot target" id="tDot"></div>
+            <div class="dot cursor" id="cDot"></div>
+          </div>
+          <label for="liveAlpha">權重：<output id="lv">0.6</output><input id="liveAlpha" max="1" min="0" step="0.1" type="range" value="0.6"/></label>
+          <div class="controls">
+            <button aria-pressed="false" class="secondary" id="jitter">開啟模擬辨識抖動</button>
+            <button class="secondary" id="liveReset">重設</button>
+          </div>
+          <p class="note">模擬固定約 30 次更新／秒；可用滑鼠、觸控或方向鍵操作。</p>
+        </div>
+        <div class="panel">
+          <h3>不同權重特性</h3>
+          <table><thead><tr><th>權重</th><th>跟手速度</th><th>防抖能力</th></tr></thead><tbody><tr><td>1.0</td><td>立即</td><td>無</td></tr><tr><td>0.6</td><td>快</td><td>中等</td></tr><tr><td>0.3</td><td>較慢</td><td>較強</td></tr><tr><td>0.1</td><td>慢</td><td>強</td></tr><tr><td>0.0</td><td>停止</td><td>游標凍結</td></tr></tbody></table>
+          <p class="note" style="margin-top:6px">沒有適用所有遊戲的最佳權重；玩法與更新頻率都會影響選擇。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="u-slide" id="scratch" data-tab="05 Scratch">
+      <h2>05｜把數學變成 Scratch 積木</h2>
+      <p>先用滑鼠代替 AI 食指座標，驗證成功後再接上影像辨識。</p>
+      <div class="grid">
+        <div class="panel">
+          <h3>直接跟隨</h3>
+          <div class="scratch">
+            <div class="hat">當綠旗被點擊</div>
+            <div class="loop">重複無限次</div>
+            <div class="motion">將 x 設為（滑鼠的 x 座標）</div>
+            <div class="motion">將 y 設為（滑鼠的 y 座標）</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>平滑跟隨</h3>
+          <div class="scratch">
+            <div class="hat">當綠旗被點擊</div>
+            <div class="loop">重複無限次</div>
+            <div class="motion">x 改變 <span class="operator">(滑鼠 x − x 座標) × 0.6</span></div>
+            <div class="motion">y 改變 <span class="operator">(滑鼠 y − y 座標) × 0.6</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="status"><b>設為：</b>指定新位置。<b>改變：</b>在原位置上增加或減少一段距離。若暫無有效座標，應保留上一個位置或暫停操作。</p>
+    </section>
+
+    <section class="u-slide" id="task" data-tab="06 校隊挑戰">
+      <h2>06｜校隊挑戰：找出最適合遊戲的權重</h2>
+      <div class="grid">
+        <div class="panel task">
+          <h3>實驗檢核</h3>
+          <label><input id="task1" type="checkbox"/> 比較 1.0、0.6、0.1 的抖動程度。</label>
+          <label><input id="task2" type="checkbox"/> 比較快速移動時的跟手速度。</label>
+          <label><input id="task3" type="checkbox"/> 固定更新頻率與測試動作，只改變權重。</label>
+          <label><input id="task4" type="checkbox"/> 選出適合自己遊戲的權重，說明理由。</label>
+          <p class="note">勾選進度會嘗試儲存在此瀏覽器（`cursor-lesson-*`）。</p>
+        </div>
+        <div>
+          <details><summary>教師提問與參考答案</summary><p>若位置 20、目標 80、權重 0.6，新位置是多少？答案：56。若下一幀目標不變，新位置是 70.4。</p><p>為什麼 0.1 看起來比較穩？因為每次只接受目標與目前位置差距的 10%，但真正的移動也會被延遲。</p><p>0.6 在每一幀都是最佳值嗎？不是。需要以遊戲目標、更新頻率和實測結果決定。</p></details>
+          <details><summary>進階挑戰：自適應平滑（Adaptive Smoothing）</summary><p>能不能快速移動時提高權重、接近靜止時降低權重？先設計速度判斷方式，再用實驗驗證是否把辨識雜訊誤判成真正移動。</p><p>教師補充：每次更新是一次 LERP；反覆使用固定權重與上一個平滑值，就形成 EMA。</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="u-footer">
+    <button type="button" class="secondary" id="uPrev">← 上一小節</button>
+    <span class="u-counter" id="uPage"></span>
+    <button type="button" class="primary" id="uNext">下一小節 →</button>
+  </footer>
+  <p class="u-disclaimer">教學示例使用模擬座標，非真實 AI 測量資料。所有功能均在瀏覽器本機執行。</p>
+
+  <script src="../assets/js/unified-shell.js"></script>
+  <script>
+    const $=id=>document.getElementById(id), fmt=n=>Number(n.toFixed(3)).toString();let pos=0,frame=0;const a=$('alpha'),g=$('goal');function stepDraw(){let w=+a.value,t=+g.value,x=v=>35+v*5.3;$('av').value=w.toFixed(1);$('gv').value=t;$('track').innerHTML=`<path d="M35 72H565" stroke="#c4d0dc" stroke-width="2"/>${[0,20,40,60,80,100].map(v=>`<path d="M${x(v)} 66v12" stroke="#aabaca"/><text x="${x(v)}" y="94" text-anchor="middle" font-size="13">${v}</text>`).join('')}<circle cx="${x(t)}" cy="35" r="9" fill="#d64e43"/><path d="M${x(t)} 45V65" stroke="#d64e43" stroke-dasharray="3 3"/><text x="${Math.max(60,Math.min(540,x(t)))}" y="18" text-anchor="middle" fill="#d64e43">目標 ${t}</text><circle cx="${x(pos)}" cy="115" r="9" fill="#1766b2"/><text x="${Math.max(65,Math.min(535,x(pos)))}" y="143" text-anchor="middle" fill="#1766b2">游標 ${fmt(pos)}</text>`;$('calc').textContent=`下一幀：${fmt(pos)} + (${t} − ${fmt(pos)}) × ${w.toFixed(1)} = ${fmt(pos+(t-pos)*w)}`;}a.oninput=g.oninput=stepDraw;$('next').onclick=()=>{let old=pos,t=+g.value,d=(t-pos)*+a.value;pos+=d;frame++;let r=$('history').insertRow(0);[frame,fmt(old),t,fmt(d),fmt(pos)].forEach(v=>r.insertCell().textContent=v);stepDraw()};$('reset').onclick=()=>{pos=0;frame=0;$('history').innerHTML='';stepDraw()};stepDraw();
+    const raw=[100,100,105,95,105,95,100,104,96,103,97,100,100,100];function chart(){let w=+$('noiseAlpha').value,p=raw[0],f=raw.map(v=>p+=(v-p)*w),x=i=>42+i*41,y=v=>20+(106-v)*16;$('nv').value=w.toFixed(1);$('chart').innerHTML=`${[94,96,98,100,102,104,106].map(v=>`<path d="M42 ${y(v)}H575" stroke="#cbd6e0" ${v===100?'stroke-dasharray="5 4"':''}/><text x="32" y="${y(v)+4}" text-anchor="end" font-size="12">${v}</text>`).join('')}${[raw,f].map((r,i)=>`<polyline points="${r.map((v,j)=>`${x(j)},${y(v)}`).join(' ')}" fill="none" stroke="${i?'#1766b2':'#d64e43'}" stroke-width="${i?3:2}"/>`).join('')}${f.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#1766b2"/>`).join('')}<text x="300" y="242" text-anchor="middle" font-size="13">影像幀數（1–14）</text>`;$('spread').textContent=fmt(Math.max(...f)-Math.min(...f))+' px';}$('noiseAlpha').oninput=chart;document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{$('noiseAlpha').value=b.dataset.a;chart()});chart();
+    let target=[.5,.5],cursor=[.5,.5],jitter=false,arena=$('arena'),la=$('liveAlpha');function paint(el,p){el.style.left=p[0]*100+'%';el.style.top=p[1]*100+'%'}function move(e){let r=arena.getBoundingClientRect();target=[Math.max(.02,Math.min(.98,(e.clientX-r.left)/r.width)),Math.max(.04,Math.min(.96,(e.clientY-r.top)/r.height))]}arena.onpointermove=move;arena.onpointerdown=e=>{arena.setPointerCapture(e.pointerId);move(e)};arena.onkeydown=e=>{let d={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[e.key];if(d){e.preventDefault();target=target.map((v,i)=>Math.max(.04,Math.min(.96,v+d[i])))}};la.oninput=()=>{$('lv').value=(+la.value).toFixed(1)};$('jitter').onclick=()=>{jitter=!jitter;$('jitter').setAttribute('aria-pressed',jitter);$('jitter').textContent=jitter?'關閉模擬辨識抖動（已開啟）':'開啟模擬辨識抖動'};$('liveReset').onclick=()=>{target=[.5,.5];cursor=[.5,.5];paint($('tDot'),target);paint($('cDot'),cursor)};setInterval(()=>{let r=arena.getBoundingClientRect(),s=target.map((v,i)=>Math.max(0,Math.min(1,v+(jitter?(Math.random()-.5)*14/Math.max(1,i?r.height:r.width):0))));cursor=cursor.map((v,i)=>v+(s[i]-v)*+la.value);paint($('tDot'),s);paint($('cDot'),cursor)},1000/30);document.querySelectorAll('.task input').forEach(e=>{try{e.checked=localStorage.getItem('cursor-lesson-'+e.id)==='true'}catch{}e.onchange=()=>{try{localStorage.setItem('cursor-lesson-'+e.id,e.checked)}catch{}}});
+    window.initUnifiedTabs();
+  </script>
+</body>
+</html>
