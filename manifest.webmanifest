@@ -1,0 +1,25 @@
+{
+  "name": "Scratch AI 教室｜六年級資優校隊",
+  "short_name": "Scratch AI",
+  "description": "國小六年級資優資訊校隊 AI 影像辨識與 Scratch 遊戲設計互動教材",
+  "lang": "zh-Hant-TW",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#142c45",
+  "background_color": "#f4f6fa",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
