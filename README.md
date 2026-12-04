@@ -53,3 +53,4 @@
 - 新增共用樣式 `assets/css/unified-lesson.css` 與分頁控制腳本 `assets/js/unified-shell.js`。
 - 全部課程頁（EP00–EP08、A+ 及平滑補充實驗）統一為深藍頁首（`← 課程首頁` 固定左上）＋ EP00 風格白色／青綠小單元分頁膠囊 ＋ 亮色白底卡片 ＋ 底部換頁列；EP03 同步改為一致亮色簡報風格（互動畫布保留深色高對比）。
 - 全面縮減字級、間距與互動舞台高度，於桌機 `1280×800` 下全部 49 個頁面／分頁高度均壓縮至 `<= 800px`（單屏無垂直捲軸），手機 `375×812` 保持 0 水平捲動。
+- 新增 [`LESSON-SPEC-FOR-CHATGPT.md`](LESSON-SPEC-FOR-CHATGPT.md)：供 ChatGPT 產出新單元（例如 EP04 改版、EP05–EP08 實作教材）時直接參照的統一視覺、HTML 骨架、`#uNav`／`#uPrev`／`#uNext` 保留 ID 與單屏響應式規範。
